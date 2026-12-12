@@ -29,7 +29,10 @@ export async function middleware(request: NextRequest) {
 
   // Rotas públicas — sem autenticação necessária
   const publicRoutes = ['/', '/auth/login', '/auth/registro', '/auth/callback']
-  const isPublicRoute = publicRoutes.some(r => pathname === r || pathname.startsWith('/jornada/'))
+  const isPublicRoute =
+    publicRoutes.some(r => pathname === r) ||
+    pathname.startsWith('/jornada/') ||
+    pathname.startsWith('/api/jornada/')
 
   if (!user && !isPublicRoute) {
     return NextResponse.redirect(new URL('/auth/login', request.url))
