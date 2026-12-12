@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getStatusLabel, getStatusColor, formatDate } from '@/lib/utils'
 import Link from 'next/link'
 import { CopyLinkButton } from './CopyLinkButton'
+import { FeedbackJornada } from './FeedbackJornada'
 
 export default async function CasalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -18,22 +19,21 @@ export default async function CasalDetailPage({ params }: { params: Promise<{ id
 
   if (!casal) notFound()
 
-  const { data: jornada } = await supabase
-    .from('jornada_responses')
-    .select('*')
-    .eq('couple_id', id)
-    .single()
-
-  const { data: analise } = await supabase
-    .from('dna_analyses')
-    .select('*')
-    .eq('couple_id', id)
-    .single()
+  const [
+    { data: jornada },
+    { data: analise },
+    { data: feedbackJornada },
+  ] = await Promise.all([
+    supabase.from('jornada_responses').select('*').eq('couple_id', id).single(),
+    supabase.from('dna_analyses').select('*').eq('couple_id', id).single(),
+    supabase.from('feedback_jornada_responses').select('*').eq('couple_id', id).single(),
+  ])
 
   const jornadaUrl = `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/jornada/${casal.access_token}`
 
   return (
     <div className="max-w-3xl">
+      {/* Cabeçalho */}
       <div className="mb-8">
         <Link href="/painel/casais" className="text-sm" style={{ color: 'var(--muted)', fontFamily: 'var(--font-sans)' }}>
           ← Meus Casais
@@ -44,7 +44,10 @@ export default async function CasalDetailPage({ params }: { params: Promise<{ id
               {casal.partner1_name} & {casal.partner2_name}
             </h1>
             <div className="mt-2 flex items-center gap-3">
-              <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(casal.status)}`} style={{ fontFamily: 'var(--font-sans)' }}>
+              <span
+                className={`px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(casal.status)}`}
+                style={{ fontFamily: 'var(--font-sans)' }}
+              >
                 {getStatusLabel(casal.status)}
               </span>
               {casal.wedding_date && (
@@ -74,39 +77,37 @@ export default async function CasalDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
 
-      {/* Status da Jornada */}
+      {/* Jornada + Análise */}
       <div className="rounded-2xl p-6 mb-6" style={{ background: '#fff', border: '1px solid var(--border)' }}>
         <h2 className="text-lg font-light mb-4" style={{ fontFamily: 'var(--font-serif)' }}>Jornada DNA</h2>
         {jornada ? (
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-green-600">✓</span>
+            <div className="flex items-center gap-2 mb-5">
+              <span className="text-green-600 text-sm">✓</span>
               <span className="text-sm" style={{ color: 'var(--muted)', fontFamily: 'var(--font-sans)' }}>
                 Formulário respondido em {formatDate(jornada.submitted_at)}
               </span>
             </div>
             {analise ? (
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(analise.status)}`}>
-                    Análise: {getStatusLabel(analise.status)}
-                  </span>
-                </div>
+              <div className="flex items-center gap-4">
+                <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(analise.status)}`}>
+                  Análise: {getStatusLabel(analise.status)}
+                </span>
                 <Link
                   href={`/painel/casais/${id}/analise`}
-                  className="inline-block px-5 py-2.5 rounded-xl text-sm"
-                  style={{ background: 'var(--gold)', color: '#fff', fontFamily: 'var(--font-sans)' }}
+                  className="text-sm"
+                  style={{ color: 'var(--gold)', fontFamily: 'var(--font-sans)' }}
                 >
-                  {analise.status === 'rascunho' ? 'Revisar Análise' : 'Ver Análise'}
+                  {analise.status === 'rascunho' ? 'Revisar →' : 'Ver análise →'}
                 </Link>
               </div>
             ) : (
               <Link
                 href={`/painel/casais/${id}/analise`}
-                className="inline-block px-5 py-2.5 rounded-xl text-sm"
+                className="inline-block px-5 py-2.5 rounded-xl text-sm font-medium"
                 style={{ background: 'var(--gold)', color: '#fff', fontFamily: 'var(--font-sans)' }}
               >
-                Gerar Análise DNA
+                ✦ Gerar Análise DNA
               </Link>
             )}
           </div>
@@ -116,6 +117,16 @@ export default async function CasalDetailPage({ params }: { params: Promise<{ id
           </p>
         )}
       </div>
+
+      {/* Feedback da Jornada */}
+      {feedbackJornada && (
+        <div className="rounded-2xl p-6 mb-6" style={{ background: '#fff', border: '1px solid var(--border)' }}>
+          <h2 className="text-lg font-light mb-5" style={{ fontFamily: 'var(--font-serif)' }}>
+            Feedback da Jornada
+          </h2>
+          <FeedbackJornada feedback={feedbackJornada as any} />
+        </div>
+      )}
 
       {/* Dados do casal */}
       <div className="rounded-2xl p-6" style={{ background: '#fff', border: '1px solid var(--border)' }}>
