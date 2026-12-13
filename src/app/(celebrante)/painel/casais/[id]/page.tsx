@@ -4,6 +4,7 @@ import { getStatusLabel, getStatusColor, formatDate } from '@/lib/utils'
 import Link from 'next/link'
 import { CopyLinkButton } from './CopyLinkButton'
 import { FeedbackJornada } from './FeedbackJornada'
+import { FeedbackDna } from './FeedbackDna'
 
 export default async function CasalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -23,10 +24,12 @@ export default async function CasalDetailPage({ params }: { params: Promise<{ id
     { data: jornada },
     { data: analise },
     { data: feedbackJornada },
+    { data: feedbackDna },
   ] = await Promise.all([
     supabase.from('jornada_responses').select('*').eq('couple_id', id).single(),
     supabase.from('dna_analyses').select('*').eq('couple_id', id).single(),
     supabase.from('feedback_jornada_responses').select('*').eq('couple_id', id).single(),
+    supabase.from('feedback_dna_responses').select('*').eq('couple_id', id).single(),
   ])
 
   const jornadaUrl = `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/jornada/${casal.access_token}`
@@ -125,6 +128,16 @@ export default async function CasalDetailPage({ params }: { params: Promise<{ id
             Feedback da Jornada
           </h2>
           <FeedbackJornada feedback={feedbackJornada as any} />
+        </div>
+      )}
+
+      {/* Feedback do DNA */}
+      {feedbackDna && (
+        <div className="rounded-2xl p-6 mb-6" style={{ background: '#fff', border: '1px solid var(--border)' }}>
+          <h2 className="text-lg font-light mb-5" style={{ fontFamily: 'var(--font-serif)' }}>
+            Feedback após a Leitura do DNA
+          </h2>
+          <FeedbackDna feedback={feedbackDna as any} />
         </div>
       )}
 
