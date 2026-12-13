@@ -218,14 +218,19 @@ export function AnaliseEditor({
 
         <div className="flex items-center gap-3 flex-wrap">
           {analise.status === 'publicado' ? (
-            <a
-              href={`/jornada/${accessToken}/resultado`}
-              target="_blank"
-              className="px-4 py-2 rounded-xl text-xs"
-              style={{ border: '1px solid var(--border)', color: 'var(--muted)', fontFamily: 'var(--font-sans)' }}
-            >
-              Ver como os noivos verão →
-            </a>
+            <div className="flex items-center gap-3">
+              <span className="text-xs" style={{ color: '#16a34a', fontFamily: 'var(--font-sans)' }}>
+                ✓ Publicado para os noivos
+              </span>
+              <a
+                href={`/jornada/${accessToken}/resultado`}
+                target="_blank"
+                className="px-4 py-2 rounded-xl text-xs"
+                style={{ border: '1px solid var(--gold)', color: 'var(--gold)', fontFamily: 'var(--font-sans)' }}
+              >
+                Ver resultado →
+              </a>
+            </div>
           ) : (
             <>
               <button
